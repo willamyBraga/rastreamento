@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard | Rastreamento</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body data-page="admin-dashboard" class="admin-page admin-bloqueado">
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <a href="../index.html" class="logo">rastrea<span>Br</span></a>
+      <p class="admin-subtitle">Controle comercial</p>
+      <nav class="admin-nav">
+        <a class="active" href="dashboard.html">Dashboard</a>
+        <a href="clientes.html">Clientes</a>
+        <a href="planos.html">Planos</a>
+      </nav>
+      <button id="botao-sair" class="btn btn-ghost w-full">Sair</button>
+    </aside>
+
+    <section class="admin-main">
+      <header class="admin-topbar glass">
+        <div><h1>Visao Geral</h1><p>Resumo de vendas e acessos rapidos.</p></div>
+        <button class="theme-toggle" id="alternar-tema" aria-label="Alternar tema"></button>
+      </header>
+
+      <section class="summary-grid" id="summary-grid">
+        <article class="summary-card destaque-metrica"><h3>Total de vendas</h3><p id="metric-vendas">0</p></article>
+        <article class="summary-card"><h3>Usuarios ativos</h3><p id="metric-ativos">0</p></article>
+        <article class="summary-card"><h3>Usuarios inativos</h3><p id="metric-inativos">0</p></article>
+        <article class="summary-card destaque-metrica"><h3>Receita total</h3><p id="metric-receita">R$ 0,00</p></article>
+      </section>
+
+      <section class="route-grid">
+        <a class="card route-card" href="clientes.html">
+          <h3>Clientes</h3>
+          <p>Consulte vendas, altere status e veja detalhes completos.</p>
+        </a>
+        <a class="card route-card" href="planos.html">
+          <h3>Planos</h3>
+          <p>Crie, edite, exclua e visualize detalhes dos planos.</p>
+        </a>
+      </section>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../supabase.js"></script>
+  <script src="../components.js"></script>
+  <script src="../app.js"></script>
+</body>
+</html>
