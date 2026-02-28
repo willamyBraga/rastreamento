@@ -1,90 +1,73 @@
-﻿function paraListaBeneficios(beneficios) {
-  if (Array.isArray(beneficios)) return beneficios.filter(Boolean);
-  if (typeof beneficios === "string") {
-    return beneficios
-      .split("\n")
-      .map((item) => item.trim())
-      .filter(Boolean);
-  }
-  return [];
-}
+﻿(function ensureScriptLoader() {
+  if (window.__appScriptLoader) return;
 
-const ComponentesUI = {
-  formatarMoeda(valor) {
-    return Number(valor || 0).toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL",
+  const cache = new Map();
+
+  function load(url) {
+    if (cache.has(url)) return cache.get(url);
+
+    const promise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = url;
+      script.async = false;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error(`Falha ao carregar script: ${url}`));
+      document.head.appendChild(script);
     });
-  },
 
-  cardPlano(plano) {
-    const classe = `${plano.mais_popular ? "popular" : ""} ${plano.destaque ? "premium" : ""}`.trim();
-    const beneficios = paraListaBeneficios(plano.beneficios)
-      .map((item) => `<li>${item}</li>`)
-      .join("");
-    const badge = plano.mais_popular ? '<span class="badge">Mais popular</span>' : "";
-    const estiloBotao = plano.mais_popular ? "btn-accent" : "btn-primary";
+    cache.set(url, promise);
+    return promise;
+  }
 
-    return `
-      <article class="plan-card reveal ${classe}">
-        ${badge}
-        <h3>Plano ${plano.nome}</h3>
-        <p class="price">${this.formatarMoeda(plano.preco)}<span>/${plano.periodo || "mes"}</span></p>
-        <ul>${beneficios || "<li>Sem beneficios cadastrados</li>"}</ul>
-        <a class="btn ${estiloBotao}" href="checkout.html?plano_id=${encodeURIComponent(plano.id)}">Contratar</a>
-      </article>
-    `;
-  },
+  function baseList(baseCandidates) {
+    const input = Array.isArray(baseCandidates) ? baseCandidates : [baseCandidates];
+    return input.filter(Boolean).map((base) => new URL(".", base));
+  }
 
-  linhaVenda(venda) {
-    const dataCompra = new Date(venda.data_compra).toLocaleString("pt-BR");
-    const proximoStatus = venda.status === "ativo" ? "inativo" : "ativo";
-    return `
-      <tr>
-        <td>${venda.nome}</td>
-        <td>${venda.email}</td>
-        <td>${venda.telefone}</td>
-        <td>${venda.placa}</td>
-        <td>${venda.plano}</td>
-        <td><span class="status-pill status-${venda.status}">${venda.status}</span></td>
-        <td>${dataCompra}</td>
-        <td class="acoes-planos">
-          <button class="btn btn-ghost" data-acao="detalhes-cliente" data-id="${venda.id}">Detalhes</button>
-          <button class="btn btn-ghost" data-acao="trocar-status" data-id="${venda.id}" data-status="${proximoStatus}">Marcar ${proximoStatus}</button>
-        </td>
-      </tr>
-    `;
-  },
+  async function loadRelative(paths, baseCandidates) {
+    const bases = baseList(baseCandidates);
+    for (const path of paths) {
+      let loaded = false;
+      let lastError = null;
+      for (const base of bases) {
+        const url = new URL(path, base).toString();
+        try {
+          await load(url);
+          loaded = true;
+          break;
+        } catch (erro) {
+          lastError = erro;
+        }
+      }
+      if (!loaded) {
+        throw lastError || new Error(`Falha ao carregar script: ${path}`);
+      }
+    }
+  }
 
-  linhaPlano(plano) {
-    const iconeBooleano = (valor) =>
-      valor
-        ? '<i class="bi bi-check-lg" aria-hidden="true"></i>'
-        : '<i class="bi bi-x-lg" aria-hidden="true"></i>';
+  window.__appScriptLoader = { loadRelative };
+})();
 
-    return `
-      <tr data-id="${plano.id}">
-        <td><strong>${plano.nome || "-"}</strong></td>
-        <td>${this.formatarMoeda(plano.preco)}</td>
-        <td>${plano.periodo || "mes"}</td>
-        <td>${paraListaBeneficios(plano.beneficios).slice(0, 2).join(", ")}${paraListaBeneficios(plano.beneficios).length > 2 ? "..." : ""}</td>
-        <td><span class="status-pill ${plano.mais_popular ? "status-ativo" : "status-inativo"}" title="${plano.mais_popular ? "Sim" : "Nao"}">${iconeBooleano(plano.mais_popular)}</span></td>
-        <td><span class="status-pill ${plano.destaque ? "status-ativo" : "status-inativo"}" title="${plano.destaque ? "Sim" : "Nao"}">${iconeBooleano(plano.destaque)}</span></td>
-        <td><span class="status-pill ${plano.ativo ? "status-ativo" : "status-inativo"}" title="${plano.ativo ? "Sim" : "Nao"}">${iconeBooleano(plano.ativo)}</span></td>
-        <td class="acoes-planos">
-          <button class="btn btn-ghost btn-icon" data-acao="detalhes-plano" title="Detalhes" aria-label="Detalhes">
-            <i class="bi bi-eye"></i>
-          </button>
-          <button class="btn btn-primary btn-icon" data-acao="editar-plano" title="Editar" aria-label="Editar">
-            <i class="bi bi-pencil-square"></i>
-          </button>
-          <button class="btn btn-ghost btn-icon" data-acao="excluir-plano" title="Excluir" aria-label="Excluir">
-            <i class="bi bi-trash"></i>
-          </button>
-        </td>
-      </tr>
-    `;
-  },
-};
+(function loadComponentsModules() {
+  const localizarBaseScript = (nomeArquivo) => {
+    const scripts = Array.from(document.scripts || []);
+    const alvo = scripts.find((script) => {
+      if (!script.src) return false;
+      try {
+        return new URL(script.src, window.location.href).pathname.endsWith(`/${nomeArquivo}`);
+      } catch {
+        return false;
+      }
+    });
+    return new URL(".", (alvo && alvo.src) || window.location.href);
+  };
 
-window.ComponentesUI = ComponentesUI;
+  const basePrincipal = localizarBaseScript("components.js");
+  const baseAlternativa = new URL("../", basePrincipal);
+
+  window.__appLoaders = window.__appLoaders || {};
+  window.__appLoaders.components = window.__appScriptLoader.loadRelative([
+    "js/components/helpers.js",
+    "js/components/ui.js"
+  ], [basePrincipal, baseAlternativa]);
+})();
